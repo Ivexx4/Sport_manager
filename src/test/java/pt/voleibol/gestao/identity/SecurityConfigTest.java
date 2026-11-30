@@ -59,7 +59,26 @@ class SecurityConfigTest {
 
         assertThatThrownBy(() -> config.mfaSecretCipher(mfaProperties(curto)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("32 bytes");
+                .hasMessageContaining("exatamente 32 bytes");
+    }
+
+    @Test
+    void chaveMfaComMaisDe32BytesFalha() {
+        String longa = Base64.getEncoder().encodeToString(
+                "chave-mfa-teste-32-bytes-minimo!-ainda-mais-12-bytes".getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> config.mfaSecretCipher(mfaProperties(longa)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("exatamente 32 bytes");
+    }
+
+    @Test
+    void chaveMfaVaziaFalhaComoArranqueSemChave() {
+        // Fora de dev a chave não existe por defeito: APP_SECURITY_MFA_SECRET_KEY vazia chega como
+        // string vazia e o arranque falha em vez de arranjar uma chave por conta.
+        assertThatThrownBy(() -> config.mfaSecretCipher(mfaProperties("")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("exatamente 32 bytes");
     }
 
     private static JwtProperties properties(String secret) {

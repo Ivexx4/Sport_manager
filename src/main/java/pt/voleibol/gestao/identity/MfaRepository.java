@@ -48,7 +48,8 @@ class MfaRepository {
                         """)
                 .param("id", userId)
                 .query((rs, i) -> new State(Db.uuid(rs, "id"), rs.getString("email"),
-                        cipher.decrypt(rs.getString("mfa_secret")), Db.instant(rs, "mfa_pending_at"),
+                        cipher.decrypt(userId, rs.getString("mfa_secret")),
+                        Db.instant(rs, "mfa_pending_at"),
                         Db.instant(rs, "mfa_enabled_at")))
                 .optional();
     }
@@ -69,7 +70,7 @@ class MfaRepository {
                             updated_at = now()
                         WHERE id = :id AND mfa_enabled_at IS NULL
                         """)
-                .param("id", userId).param("secret", cipher.encrypt(secret))
+                .param("id", userId).param("secret", cipher.encrypt(userId, secret))
                 .update() == 1;
     }
 

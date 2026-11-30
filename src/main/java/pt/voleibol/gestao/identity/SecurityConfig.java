@@ -77,9 +77,9 @@ class SecurityConfig {
                             + "fora de dev define APP_SECURITY_MFA_SECRET_KEY "
                             + "(por exemplo: openssl rand -base64 32).", e);
         }
-        if (bytes.length < MIN_SECRET_BYTES) {
-            throw new IllegalStateException(
-                    "app.security.mfa.secret-key tem de ter pelo menos " + MIN_SECRET_BYTES + " bytes");
+        if (bytes.length != MfaSecretCipher.TAMANHO_CHAVE) {
+            // Mesma mensagem do construtor da cifra: a chave AES-256 tem de ter exatamente 32 bytes.
+            throw new IllegalStateException(MfaSecretCipher.CHAVE_INVALIDA);
         }
         return new MfaSecretCipher(bytes);
     }

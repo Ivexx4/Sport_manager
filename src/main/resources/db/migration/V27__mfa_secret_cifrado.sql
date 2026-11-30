@@ -1,4 +1,4 @@
--- Migração V27: documenta que app_user.mfa_secret agora guarda um blob AES-256-GCM (Base64)
--- em vez de Base32 em claro. Valores escritos antes desta migração são Base32 em claro e
--- continuam legíveis (o decifrador tolera legado).
-COMMENT ON COLUMN app_user.mfa_secret IS 'Segredo TOTP cifrado com AES-256-GCM (Base64: 0x01 | nonce 12B | ciphertext+tag 16B). Valores antes desta migração são Base32 em claro e continuam a funcionar; são re-cifrados na próxima inscrição.';
+-- Migração V27: documenta que app_user.mfa_secret guarda um blob AES-256-GCM (Base64),
+-- autenticado com o id do utilizador (AAD). Não há suporte para valores em claro: a única
+-- escrita legítima é feita pela aplicação (MfaRepository -> MfaSecretCipher) após V27.
+COMMENT ON COLUMN app_user.mfa_secret IS 'Segredo TOTP cifrado com AES-256-GCM (Base64: 0x01 | nonce 12B | ciphertext+tag 16B), autenticado com o id do utilizador (AAD). Não existem valores em claro.';
