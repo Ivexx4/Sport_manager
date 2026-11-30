@@ -97,6 +97,7 @@ class ClientIpResolverTest {
     void aceitaEnderecosIPv6ERejeitaFormatosInvalidos() {
         assertThat(ClientIpResolver.isValidIp("2001:db8::1")).isTrue();
         assertThat(ClientIpResolver.isValidIp("::ffff:192.0.2.1")).isTrue();
+        assertThat(ClientIpResolver.isValidIp("::ffff:256.0.0.1")).isFalse(); // cauda fora de gama: o parser do JDK truncaria
         assertThat(ClientIpResolver.isValidIp("192.0.2.1")).isTrue();
         assertThat(ClientIpResolver.isValidIp("not-an-ip")).isFalse();
         assertThat(ClientIpResolver.isValidIp("256.1.1.1")).isFalse();
