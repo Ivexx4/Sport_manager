@@ -78,6 +78,9 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
+      - name: Testes (Jest)
+        run: npm test
+
       - name: Build de produção
         run: npm run build
 
