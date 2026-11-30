@@ -22,5 +22,7 @@ public record MfaProperties(
         @DefaultValue("true") boolean requireForAdmins,
         @DefaultValue("5m") @NotNull Duration challengeTtl,
         @DefaultValue("1") @Min(0) @Max(5) int timeStepSkew,
-        @DefaultValue("10") @Min(1) @Max(50) int recoveryCodeCount) {
+        @DefaultValue("10") @Min(1) @Max(50) int recoveryCodeCount,
+        // Chave AES-256 para cifrar os segredos TOTP em repouso (app_user.mfa_secret).
+        @NotNull String secretKey) {
 }

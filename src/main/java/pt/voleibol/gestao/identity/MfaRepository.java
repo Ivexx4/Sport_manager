@@ -34,9 +34,11 @@ class MfaRepository {
     }
 
     private final JdbcClient jdbc;
+    private final MfaSecretCipher cipher;
 
-    MfaRepository(JdbcClient jdbc) {
+    MfaRepository(JdbcClient jdbc, MfaSecretCipher cipher) {
         this.jdbc = jdbc;
+        this.cipher = cipher;
     }
 
     Optional<State> findState(UUID userId) {
@@ -46,7 +48,7 @@ class MfaRepository {
                         """)
                 .param("id", userId)
                 .query((rs, i) -> new State(Db.uuid(rs, "id"), rs.getString("email"),
-                        rs.getString("mfa_secret"), Db.instant(rs, "mfa_pending_at"),
+                        cipher.decrypt(rs.getString("mfa_secret")), Db.instant(rs, "mfa_pending_at"),
                         Db.instant(rs, "mfa_enabled_at")))
                 .optional();
     }
@@ -67,7 +69,7 @@ class MfaRepository {
                             updated_at = now()
                         WHERE id = :id AND mfa_enabled_at IS NULL
                         """)
-                .param("id", userId).param("secret", secret)
+                .param("id", userId).param("secret", cipher.encrypt(secret))
                 .update() == 1;
     }
 

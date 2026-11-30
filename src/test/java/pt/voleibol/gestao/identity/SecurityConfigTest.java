@@ -38,8 +38,36 @@ class SecurityConfigTest {
                 .hasMessageContaining("32 bytes");
     }
 
+    @Test
+    void chaveMfaValidaGeraCifra() {
+        byte[] bytes = "chave-mfa-teste-32-bytes-minimo!".getBytes(StandardCharsets.UTF_8);
+        MfaProperties properties = mfaProperties(Base64.getEncoder().encodeToString(bytes));
+
+        assertThat(config.mfaSecretCipher(properties)).isNotNull();
+    }
+
+    @Test
+    void chaveMfaQueNaoEstaEmBase64Falha() {
+        assertThatThrownBy(() -> config.mfaSecretCipher(mfaProperties("não-é-base64!!")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Base64");
+    }
+
+    @Test
+    void chaveMfaComMenosDe32BytesFalha() {
+        String curto = Base64.getEncoder().encodeToString("curto".getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> config.mfaSecretCipher(mfaProperties(curto)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("32 bytes");
+    }
+
     private static JwtProperties properties(String secret) {
         return new JwtProperties(secret, "gestao-clubes-voleibol",
                 Duration.ofMinutes(15), Duration.ofDays(30));
+    }
+
+    private static MfaProperties mfaProperties(String secretKey) {
+        return new MfaProperties(true, true, Duration.ofMinutes(5), 1, 10, secretKey);
     }
 }

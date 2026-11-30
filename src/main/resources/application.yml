@@ -56,6 +56,8 @@ app:
       # Passos TOTP aceites para cada lado, para tolerar relógios desalinhados (±30s por passo).
       time-step-skew: ${APP_SECURITY_MFA_TIME_STEP_SKEW:1}
       recovery-code-count: ${APP_SECURITY_MFA_RECOVERY_CODE_COUNT:10}
+      # Chave AES-256 (Base64, 32 bytes) para cifrar os segredos TOTP em repouso.
+      secret-key: ${APP_SECURITY_MFA_SECRET_KEY}
   links:
     # Endereço da aplicação web de cada clube, usado nos links dos e-mails ({slug} = subdomínio do clube).
     # Em rede local, pode ser atualizado via variável APP_WEB_URL_TEMPLATE.

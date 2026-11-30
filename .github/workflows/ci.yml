@@ -147,6 +147,7 @@ jobs:
       STAGING_DB_APP_PASSWORD: ${{ secrets.STAGING_DB_APP_PASSWORD }}
       STAGING_DB_MIGRATOR_PASSWORD: ${{ secrets.STAGING_DB_MIGRATOR_PASSWORD }}
       STAGING_JWT_SECRET: ${{ secrets.STAGING_JWT_SECRET }}
+      STAGING_MFA_SECRET_KEY: ${{ secrets.STAGING_MFA_SECRET_KEY }}
       STAGING_PLATFORM_BOOTSTRAP_KEY: ${{ secrets.STAGING_PLATFORM_BOOTSTRAP_KEY }}
       STAGING_MAIL_USERNAME: ${{ secrets.STAGING_MAIL_USERNAME }}
       STAGING_MAIL_PASSWORD: ${{ secrets.STAGING_MAIL_PASSWORD }}
@@ -173,7 +174,7 @@ jobs:
           em_falta=0
           for nome in STAGING_HOST STAGING_USER STAGING_SSH_KEY STAGING_KNOWN_HOSTS \
                       STAGING_DB_SUPERUSER_PASSWORD STAGING_DB_APP_PASSWORD STAGING_DB_MIGRATOR_PASSWORD \
-                      STAGING_JWT_SECRET STAGING_PLATFORM_BOOTSTRAP_KEY \
+                      STAGING_JWT_SECRET STAGING_MFA_SECRET_KEY STAGING_PLATFORM_BOOTSTRAP_KEY \
                       STAGING_BASE_DOMAIN STAGING_WEB_URL_TEMPLATE; do
             if [ -z "${!nome:-}" ]; then
               echo "::error::Falta $nome no environment 'staging' (Settings > Environments > staging)."
@@ -221,6 +222,7 @@ jobs:
             printf 'DB_APP_PASSWORD=%s\n' "$STAGING_DB_APP_PASSWORD"
             printf 'DB_MIGRATOR_PASSWORD=%s\n' "$STAGING_DB_MIGRATOR_PASSWORD"
             printf 'JWT_SECRET=%s\n' "$STAGING_JWT_SECRET"
+            printf 'APP_SECURITY_MFA_SECRET_KEY=%s\n' "$STAGING_MFA_SECRET_KEY"
             printf 'APP_PLATFORM_BOOTSTRAP_KEY=%s\n' "$STAGING_PLATFORM_BOOTSTRAP_KEY"
             printf 'APP_BASE_DOMAIN=%s\n' "$STAGING_BASE_DOMAIN"
             printf 'APP_WEB_URL_TEMPLATE=%s\n' "$STAGING_WEB_URL_TEMPLATE"

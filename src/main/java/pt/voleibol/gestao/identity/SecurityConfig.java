@@ -65,6 +65,26 @@ class SecurityConfig {
     }
 
     @Bean
+    MfaSecretCipher mfaSecretCipher(MfaProperties properties) {
+        // Chave separada do segredo JWT: apanhar o JWT_SECRET não expõe os segredos TOTP.
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(properties.secretKey());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException(
+                    "app.security.mfa.secret-key tem de ser Base64 válido. "
+                            + "Em desenvolvimento inicia com SPRING_PROFILES_ACTIVE=dev; "
+                            + "fora de dev define APP_SECURITY_MFA_SECRET_KEY "
+                            + "(por exemplo: openssl rand -base64 32).", e);
+        }
+        if (bytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "app.security.mfa.secret-key tem de ter pelo menos " + MIN_SECRET_BYTES + " bytes");
+        }
+        return new MfaSecretCipher(bytes);
+    }
+
+    @Bean
     JwtEncoder jwtEncoder(SecretKey jwtSecretKey) {
         return new NimbusJwtEncoder(new ImmutableSecret<>(jwtSecretKey));
     }

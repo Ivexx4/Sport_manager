@@ -29,10 +29,11 @@ SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run # perfil dev: segredo JWT, SMT
 
 Em WSL/Linux, executa exatamente o segundo comando com o prefixo
 `SPRING_PROFILES_ACTIVE=dev`. Se executares apenas `./mvnw spring-boot:run`, a aplicação usa o
-perfil `default` e exige `JWT_SECRET` no ambiente:
+perfil `default` e exige `JWT_SECRET` e `APP_SECURITY_MFA_SECRET_KEY` no ambiente:
 
 ```bash
 export JWT_SECRET="$(openssl rand -base64 48)"
+export APP_SECURITY_MFA_SECRET_KEY="$(openssl rand -base64 32)"
 ./mvnw spring-boot:run
 ```
 
@@ -83,15 +84,16 @@ superior** e **Docker Desktop** com o motor Docker em execução. A aplicação 
    papéis `volei_migrator` e `volei_app`; o Spring Boot executa automaticamente todas as
    migrações Flyway.
 
-2. Gerar um segredo JWT para qualquer ambiente que não seja `dev`:
+2. Gerar um segredo JWT e uma chave MFA para qualquer ambiente que não seja `dev`:
 
    ```bash
-   openssl rand -base64 48
+   openssl rand -base64 48   # JWT_SECRET
+   openssl rand -base64 32   # APP_SECURITY_MFA_SECRET_KEY
    ```
 
-   Guardar o resultado como `JWT_SECRET`. No perfil `dev` é usado um segredo local pré-configurado
-   e a chave de provisionamento é `dev-bootstrap-key`; estes valores não devem ser usados em
-   produção.
+   Guardar os resultados como `JWT_SECRET` e `APP_SECURITY_MFA_SECRET_KEY`. No perfil `dev` são
+   usados valores locais pré-configurados e a chave de provisionamento é `dev-bootstrap-key`;
+   estes valores não devem ser usados em produção.
 
 3. Iniciar a API:
 
@@ -248,7 +250,7 @@ docker compose exec -T db psql -U postgres -d volei < docker/dev-seed.sql
 - **E-mail em dev:** o Mailpit recebe os e-mails em `localhost:1025`; interface web em [http://localhost:8025](http://localhost:8025).
 - **Se a base de dados local não arrancar** com `database files are incompatible with server`, o volume `pgdata` foi criado por outra versão principal do PostgreSQL: usa `docker compose down -v` (apaga os dados locais) ou alinha a imagem `postgres` no compose com a versão do volume.
 
-Fora do perfil `dev`, a variável `JWT_SECRET` é obrigatória (Base64, 32 bytes ou mais): `openssl rand -base64 48`.
+Fora do perfil `dev`, as variáveis `JWT_SECRET` e `APP_SECURITY_MFA_SECRET_KEY` são obrigatórias (Base64, 32 bytes ou mais): `openssl rand -base64 48` e `openssl rand -base64 32`.
 O provisionamento de novos clubes usa a chave estática `APP_PLATFORM_BOOTSTRAP_KEY` passada no cabeçalho
 `X-Bootstrap-Key`; não há geração de tokens pelo backend. O formulário de criação de clube no frontend
 pede a chave de provisionamento ao operador.
@@ -891,6 +893,7 @@ Criar o environment **staging** em _Settings > Environments_ (pode ter revisores
 | `STAGING_DB_APP_PASSWORD`        | Password do `volei_app` (aplicação, sujeita a RLS)                          |
 | `STAGING_DB_MIGRATOR_PASSWORD`   | Password do `volei_migrator` (Flyway; `BYPASSRLS`, nunca usada em runtime)  |
 | `STAGING_JWT_SECRET`             | Base64 com 32+ bytes: `openssl rand -base64 48`                             |
+| `STAGING_MFA_SECRET_KEY`         | Base64 com 32+ bytes: `openssl rand -base64 32`                             |
 | `STAGING_PLATFORM_BOOTSTRAP_KEY` | Chave de `POST /api/v1/platform/tenants`                                    |
 | `STAGING_MAIL_USERNAME`          | Opcional; só com SMTP real                                                  |
 | `STAGING_MAIL_PASSWORD`          | Opcional; só com SMTP real                                                  |

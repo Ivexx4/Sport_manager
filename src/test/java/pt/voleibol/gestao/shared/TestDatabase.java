@@ -131,6 +131,7 @@ public final class TestDatabase {
             registry.add("spring.flyway.user", () -> "volei_migrator");
             registry.add("spring.flyway.password", () -> PAPEIS_PASSWORD);
             registry.add("app.security.jwt.secret", TestDatabase::segredoJwt);
+            registry.add("app.security.mfa.secret-key", TestDatabase::chaveMfa);
         }
 
         /** Ligação com o superutilizador do PostgreSQL: ignora RLS e escreve dados da plataforma. */
@@ -148,5 +149,11 @@ public final class TestDatabase {
     private static String segredoJwt() {
         return Base64.getEncoder().encodeToString(
                 "clave-de-teste-com-mais-de-32-bytes-ok!".getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Chave AES-256 de teste para MFA: base64 de uma frase com 32+ bytes. */
+    private static String chaveMfa() {
+        return Base64.getEncoder().encodeToString(
+                "test-mfa-key-32-bytes-do-not-use".getBytes(StandardCharsets.UTF_8));
     }
 }

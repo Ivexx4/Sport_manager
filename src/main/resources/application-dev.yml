@@ -20,6 +20,9 @@ app:
     mfa:
       enabled: false
       require-for-admins: false
+      # Chave AES-256 de desenvolvimento (NUNCA usar fora da máquina local).
+      # Base64 de "dev-mfa-chave-32-bytes-nao-usar!" (32 bytes).
+      secret-key: ZGV2LW1mYS1jaGF2ZS0zMi1ieXRlcy1uYW8tdXNhciE=
     login-rate-limit:
       enabled: false
     jwt:
