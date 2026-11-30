@@ -44,6 +44,10 @@ app:
       block-duration: ${APP_LOGIN_RATE_LIMIT_BLOCK_DURATION:PT15M}
       # Só ativar atrás de um proxy de confiança que escreva X-Forwarded-For.
       trust-forwarded-headers: ${APP_LOGIN_RATE_LIMIT_TRUST_FORWARDED_HEADERS:false}
+      # Quantos proxies de confiança acrescentam entradas a X-Forwarded-For; o IP do cliente é a
+      # entrada na posição len - trusted-proxy-count (conta-se da DIREITA). Tem de coincidir com a
+      # cadeia real de proxies, sob pena de o IP escolhido não ser o do cliente.
+      trusted-proxy-count: ${APP_LOGIN_RATE_LIMIT_TRUSTED_PROXY_COUNT:1}
     mfa:
       # MFA por TOTP. Os ADMIN são obrigados a inscrever-se; as restantes contas podem ativá-lo.
       require-for-admins: ${APP_SECURITY_MFA_REQUIRE_FOR_ADMINS:true}

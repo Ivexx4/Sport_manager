@@ -66,6 +66,9 @@ services:
 
       # Atrás do reverse proxy de staging. Nunca ativar se a app estiver exposta diretamente.
       APP_LOGIN_RATE_LIMIT_TRUST_FORWARDED_HEADERS: ${TRUST_FORWARDED_HEADERS:-true}
+      # Entradas de X-Forwarded-For a confiar (da direita para a esquerda); tem de coincidir com o
+      # número de proxies da cadeia — ver README "Servidor de staging".
+      APP_LOGIN_RATE_LIMIT_TRUSTED_PROXY_COUNT: ${TRUSTED_PROXY_COUNT:-1}
 
 volumes:
   pgdata:

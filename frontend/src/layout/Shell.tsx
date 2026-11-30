@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ShieldCheck,
   Sparkles,
   Swords,
   Users,
@@ -19,6 +20,7 @@ import { api, authStore, type Role } from "../api";
 import type { View } from "../types";
 import { Athletes } from "../features/athletes/Athletes";
 import { Billing } from "../features/billing/Billing";
+import { Admin } from "../features/admin/Admin";
 import { Matches } from "../features/matches/Matches";
 import { Overview } from "../features/overview/Overview";
 import { Seasons } from "../features/seasons/Seasons";
@@ -36,7 +38,8 @@ const TITLES: Record<View, string> = {
   matches: "Jogos e convocatórias",
   billing: "Quotas e financeiro",
   documents: "Documentos",
-  settings: "Definições"
+  settings: "Definições",
+  admin: "Administração"
 };
 
 /** Estrutura da aplicação autenticada: menu lateral, barra superior e ecrã ativo. */
@@ -155,6 +158,14 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
             icon={<Sparkles size={18} />}
             label="Definições"
           />
+          {canManage && (
+            <NavItem
+              active={view === "admin"}
+              onClick={() => navigate("admin")}
+              icon={<ShieldCheck size={18} />}
+              label="Administração"
+            />
+          )}
         </nav>
         <div className="sidebar-bottom">
           <div className="user-mini">
@@ -197,6 +208,7 @@ export function Shell({ onLogout }: { onLogout: () => void }) {
           {view === "billing" && <Billing canManage={canManageBilling} />}
           {view === "documents" && <Documents />}
           {view === "settings" && <Settings canManage={canManage} />}
+          {view === "admin" && <Admin />}
         </div>
       </main>
     </div>

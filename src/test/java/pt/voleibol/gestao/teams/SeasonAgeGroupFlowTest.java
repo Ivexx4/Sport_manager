@@ -185,8 +185,9 @@ class SeasonAgeGroupFlowTest extends FlowTestSupport {
                                 {"name":"Sub-18 A"}
                                 """))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat((Object) JsonPath.read(limpa, "$.seasonId")).isNull();
-        assertThat((Object) JsonPath.read(limpa, "$.ageGroupId")).isNull();
+        // non_null: quando seasonId/ageGroupId são null o Jackson omite as chaves; verificamos a
+        // ausência diretamente no JSON para não depender de PathNotFoundException.
+        assertThat(limpa).doesNotContain("\"seasonId\"").doesNotContain("\"ageGroupId\"");
 
         // Qualquer escalão do catálogo federal é aceite, independentemente da época.
         mvc.perform(post("/api/v1/teams")

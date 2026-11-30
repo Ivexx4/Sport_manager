@@ -23,11 +23,18 @@ services:
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/volei
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-volei}
       SPRING_DATASOURCE_USERNAME: volei_app
-      SPRING_DATASOURCE_PASSWORD: volei_app_password
-    depends_on:
-      - db
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?definir DB_APP_PASSWORD no .env}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?definir DB_MIGRATOR_PASSWORD no .env}
+      JWT_SECRET: ${JWT_SECRET:?definir JWT_SECRET no .env}
+      APP_PLATFORM_BOOTSTRAP_KEY: ${APP_PLATFORM_BOOTSTRAP_KEY:?definir APP_PLATFORM_BOOTSTRAP_KEY no .env}
+      APP_BASE_DOMAIN: ${APP_BASE_DOMAIN:-localhost}
+      APP_WEB_URL_TEMPLATE: ${APP_WEB_URL_TEMPLATE:-http://{slug}.localhost:5173}
+      # O correio sai pelo serviço mailpit da rede Docker; "localhost" dentro do contentor seria ele próprio
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
 
   nginx:
     image: nginx:alpine

@@ -162,6 +162,7 @@ jobs:
       STAGING_MAIL_SMTP_AUTH: ${{ vars.STAGING_MAIL_SMTP_AUTH }}
       STAGING_MAIL_SMTP_STARTTLS: ${{ vars.STAGING_MAIL_SMTP_STARTTLS }}
       STAGING_TRUST_FORWARDED_HEADERS: ${{ vars.STAGING_TRUST_FORWARDED_HEADERS }}
+      STAGING_TRUSTED_PROXY_COUNT: ${{ vars.STAGING_TRUSTED_PROXY_COUNT }}
       GHCR_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -226,6 +227,7 @@ jobs:
             printf 'APP_MAIL_FROM=%s\n' "${STAGING_MAIL_FROM:-no-reply@$STAGING_BASE_DOMAIN}"
             printf 'APP_PORT=%s\n' "${STAGING_APP_PORT:-8080}"
             printf 'TRUST_FORWARDED_HEADERS=%s\n' "${STAGING_TRUST_FORWARDED_HEADERS:-true}"
+            printf 'TRUSTED_PROXY_COUNT=%s\n' "${STAGING_TRUSTED_PROXY_COUNT:-1}"
             if [ -n "${STAGING_MAIL_HOST:-}" ]; then
               printf 'MAIL_HOST=%s\n' "$STAGING_MAIL_HOST"
               printf 'MAIL_PORT=%s\n' "${STAGING_MAIL_PORT:-587}"

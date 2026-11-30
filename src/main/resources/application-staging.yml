@@ -17,3 +17,6 @@ app:
       # Em staging a aplicação fica atrás do reverse proxy, que escreve X-Forwarded-For.
       # Nunca ativar isto se a aplicação estiver exposta diretamente.
       trust-forwarded-headers: ${APP_LOGIN_RATE_LIMIT_TRUST_FORWARDED_HEADERS:true}
+      # Quantos proxies de confiança acrescentam entradas a X-Forwarded-For; tem de coincidir com
+      # a cadeia real (o IP do cliente fica na entrada len - trusted-proxy-count, contada da direita).
+      trusted-proxy-count: ${APP_LOGIN_RATE_LIMIT_TRUSTED_PROXY_COUNT:1}

@@ -3,9 +3,7 @@ package pt.voleibol.gestao.identity;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
-import java.security.SecureRandom;
 import java.security.MessageDigest;
-import java.util.Base64;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -25,15 +23,13 @@ import pt.voleibol.gestao.shared.Rules;
 public class ProvisioningService {
 
     private static final Pattern SLUG = Pattern.compile("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$");
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     record ProvisionResult(UUID tenantId, String slug, String name, UUID adminUserId, String adminEmail) {
     }
 
     private final JdbcClient jdbc;
     private final PasswordEncoder passwordEncoder;
-    private volatile String bootstrapKey;
-    private volatile boolean generatedKey;
+    private final String bootstrapKey;
 
     public ProvisioningService(JdbcClient jdbc, PasswordEncoder passwordEncoder,
                                @Value("${app.platform.bootstrap-key:}") String bootstrapKey) {
@@ -42,17 +38,9 @@ public class ProvisioningService {
         this.bootstrapKey = bootstrapKey == null ? "" : bootstrapKey.trim();
     }
 
-    public synchronized String generateBootstrapKey() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        bootstrapKey = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        generatedKey = true;
-        return bootstrapKey;
-    }
-
     @Transactional
-    public synchronized ProvisionResult provisionTenant(String providedKey, String name, String slug,
-                                                        String adminEmail, String adminName, String adminPassword) {
+    public ProvisionResult provisionTenant(String providedKey, String name, String slug,
+                                           String adminEmail, String adminName, String adminPassword) {
         if (bootstrapKey.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Provisionamento desativado");
         if (providedKey == null || providedKey.isBlank()
                 || !MessageDigest.isEqual(bootstrapKey.getBytes(java.nio.charset.StandardCharsets.UTF_8),
@@ -83,12 +71,7 @@ public class ProvisioningService {
                 .query((rs, i) -> new Ids(Db.uuid(rs, "tenant_id"), Db.uuid(rs, "admin_user_id")))
                 .single();
 
-        ProvisionResult result = new ProvisionResult(ids.tenantId(), normalizedSlug, clubName, ids.adminUserId(), email);
-        if (generatedKey) {
-            bootstrapKey = "";
-            generatedKey = false;
-        }
-        return result;
+        return new ProvisionResult(ids.tenantId(), normalizedSlug, clubName, ids.adminUserId(), email);
     }
 
     private boolean tenantSlugExists(String slug) {

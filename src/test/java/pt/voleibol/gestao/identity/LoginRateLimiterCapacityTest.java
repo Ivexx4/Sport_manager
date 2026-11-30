@@ -22,7 +22,7 @@ class LoginRateLimiterCapacityTest {
     private LoginRateLimiter limiter(int maxAttempts, int maxEntries) {
         return new LoginRateLimiter(new LoginRateLimitProperties(
                 true, maxAttempts, Duration.ofMinutes(5), Duration.ofMinutes(15), false, maxEntries,
-                Duration.ofMinutes(10)), clock);
+                Duration.ofMinutes(10), 1), clock);
     }
 
     @Test
@@ -94,7 +94,7 @@ class LoginRateLimiterCapacityTest {
     void desativadoNaoLimpaNemConta() {
         LoginRateLimiter limiter = new LoginRateLimiter(new LoginRateLimitProperties(
                 false, 3, Duration.ofMinutes(5), Duration.ofMinutes(15), false, 100,
-                Duration.ofMinutes(10)), clock);
+                Duration.ofMinutes(10), 1), clock);
 
         limiter.recordFailure(CLUBE_A, "10.0.0.1");
         limiter.purgeExpired();

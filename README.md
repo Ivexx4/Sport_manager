@@ -117,10 +117,10 @@ superior** e **Docker Desktop** com o motor Docker em execução. A aplicação 
    # Opção A: seed completo, incluindo clube-piloto e administrador
    docker compose exec -T db psql -U postgres -d volei < docker/dev-seed.sql
 
-   # Opção B: gerar um token e provisionar um clube através da API
-   TOKEN=$(curl -s -X POST http://127.0.0.1:8080/api/v1/platform/bootstrap-key | jq -r .bootstrapKey)
+   # Opção B: provisionar um clube através da API com a chave de provisionamento
+   # (no perfil `dev` a chave é `dev-bootstrap-key`; noutros perfis, `APP_PLATFORM_BOOTSTRAP_KEY`)
    curl -s -X POST http://localhost:8080/api/v1/platform/tenants \
-     -H "Content-Type: application/json" -H "X-Bootstrap-Key: $TOKEN" \
+     -H "Content-Type: application/json" -H "X-Bootstrap-Key: dev-bootstrap-key" \
      -d '{"name":"Clube Piloto 2","slug":"clube-piloto-2","adminEmail":"admin@clube-piloto-2.local","adminName":"Admin","adminPassword":"admin12345!"}'
    ```
 
@@ -133,7 +133,7 @@ superior** e **Docker Desktop** com o motor Docker em execução. A aplicação 
    ```
 
    Abrir [http://clube-piloto.localhost:5173](http://clube-piloto.localhost:5173) e entrar com
-   `admin@clube-piloto.local` / `admin123` quando tiver sido usado o seed. Para uma API diferente,
+   `admin@clube-piloto.local` / `admin12345!` quando tiver sido usado o seed. Para uma API diferente,
    definir `VITE_API_URL` antes de `npm run dev` ou `npm run build`.
 
 Para parar a execução sem apagar dados:
@@ -232,12 +232,12 @@ npm run dev
 
 Como o backend resolve o clube pelo subdomínio, abre o frontend com o subdomínio do
 clube-piloto: [http://clube-piloto.localhost:5173](http://clube-piloto.localhost:5173).
-Usa `admin@clube-piloto.local` / `admin123` com o seed de desenvolvimento. Para outra
+Usa `admin@clube-piloto.local` / `admin12345!` com o seed de desenvolvimento. Para outra
 API, define `VITE_API_URL` antes do `npm run dev` ou `npm run build`.
 
 Há duas formas de ter um clube em desenvolvimento (escolhe uma):
 
-**A. Dados de exemplo (seed)** — `clube-piloto`, com `admin@clube-piloto.local` / `admin123`:
+**A. Dados de exemplo (seed)** — `clube-piloto`, com `admin@clube-piloto.local` / `admin12345!`:
 
 ```bash
 docker compose exec -T db psql -U postgres -d volei < docker/dev-seed.sql
@@ -249,12 +249,9 @@ docker compose exec -T db psql -U postgres -d volei < docker/dev-seed.sql
 - **Se a base de dados local não arrancar** com `database files are incompatible with server`, o volume `pgdata` foi criado por outra versão principal do PostgreSQL: usa `docker compose down -v` (apaga os dados locais) ou alinha a imagem `postgres` no compose com a versão do volume.
 
 Fora do perfil `dev`, a variável `JWT_SECRET` é obrigatória (Base64, 32 bytes ou mais): `openssl rand -base64 48`.
-O provisionamento de novos clubes requer um token de utilização única gerado pelo backend através
-de `POST /api/v1/platform/bootstrap-key`; este endpoint só aceita ligações locais
-(`127.0.0.1`/`::1`) e devolve o token uma única vez na resposta. A interface obtém o token
-automaticamente ao abrir o formulário de criação e nunca o pede ao utilizador. A variável
-`APP_PLATFORM_BOOTSTRAP_KEY` continua disponível como fallback de operação local/dev, mas deve
-ser removida em produção.
+O provisionamento de novos clubes usa a chave estática `APP_PLATFORM_BOOTSTRAP_KEY` passada no cabeçalho
+`X-Bootstrap-Key`; não há geração de tokens pelo backend. O formulário de criação de clube no frontend
+pede a chave de provisionamento ao operador.
 
 ### Provisionamento de um clube
 
@@ -265,16 +262,13 @@ curl -s -X POST http://localhost:8080/api/v1/platform/tenants \
   -d '{"name":"Clube Piloto 2","slug":"clube-piloto-2","adminEmail":"admin@clube-piloto-2.local","adminName":"Admin","adminPassword":"admin12345!"}'
 ```
 
-Para gerar um token localmente, sem o guardar no código:
-
-```bash
-curl -s -X POST http://127.0.0.1:8080/api/v1/platform/bootstrap-key
-```
-
-Usa o valor `bootstrapKey` devolvido no cabeçalho `X-Bootstrap-Key` ao criar um único clube.
-Depois de uma criação bem-sucedida, o token deixa de ser válido e é necessário gerar outro.
-
+A chave é a variável `APP_PLATFORM_BOOTSTRAP_KEY` (no perfil `dev`, `dev-bootstrap-key`).
 Cria o clube e o primeiro administrador (`ADMIN`) com a password indicada (se o e-mail já existir, a conta é associada ao novo clube e a password existente mantém-se). Respostas: `201` com `tenantId`/`adminUserId`; `400` para validação; `403` para chave inválida; `409` se o slug já existir; `503` se o provisionamento estiver desativado (chave vazia).
+
+Atenção ao reverse proxy: a plataforma deve bloquear externamente `/api/v1/platform/**`;
+só o operador da plataforma, com a chave estática `APP_PLATFORM_BOOTSTRAP_KEY`, deve
+conseguir provisionar clubes. O endpoint não é de uso público e não expõe qualquer
+mecanismo de auto-registo.
 
 O tenant resolve-se pelo subdomínio (`*.localhost` funciona na maioria dos sistemas). Com o seed acima:
 
@@ -283,7 +277,7 @@ curl http://clube-piloto.localhost:8080/api/v1/ping
 
 curl -s -X POST http://clube-piloto.localhost:8080/api/v1/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"admin@clube-piloto.local","password":"admin123"}'
+  -d '{"email":"admin@clube-piloto.local","password":"admin12345!"}'
 
 curl http://clube-piloto.localhost:8080/api/v1/auth/me -H "Authorization: Bearer <accessToken>"
 ```
@@ -378,14 +372,21 @@ multifator, devolve antes um desafio (sem tokens): `{mfaRequired, mfaEnrollmentR
   em `app.security.login-rate-limit` (`APP_LOGIN_RATE_LIMIT_ENABLED`, `_MAX_ATTEMPTS`, `_WINDOW`,
   `_BLOCK_DURATION`); o estado é em memória, por instância (com várias instâncias, usar um armazenamento
   partilhado como Redis para um limite global). Atrás de um proxy que escreve `X-Forwarded-For`, ativar
-  `trust-forwarded-headers` (`APP_LOGIN_RATE_LIMIT_TRUST_FORWARDED_HEADERS=true`); nunca ativar sem esse proxy.
+  `trust-forwarded-headers` (`APP_LOGIN_RATE_LIMIT_TRUST_FORWARDED_HEADERS=true`); nunca ativar sem esse
+  proxy. O IP usado no limite é escolhido da **direita para a esquerda** em `X-Forwarded-For` (a entrada
+  `trusted-proxy-count` posições contadas do lado direito, com omissivo 1), de modo que um cliente
+  forje o valor mais à esquerda sem contornar o limite: o proxy tem de **anexar o IP real do cliente** ao
+  fim da lista em cada salto e o `trusted-proxy-count`
+  (`APP_LOGIN_RATE_LIMIT_TRUSTED_PROXY_COUNT`) tem de coincidir com o número de proxies da cadeia.
+  Se a lista tiver menos entradas que isso, ou um valor inválido, recorre ao `getRemoteAddr()` do proxy
+  (o IP da ligação), nunca ao valor forjado.
 - **Passwords:** hash `{bcrypt}` via `DelegatingPasswordEncoder`.
 
 ## Provisionamento e gestão de contas
 
 | Endpoint                                     | Quem                          | Descrição                                                                            |
 | -------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------ |
-| `POST /api/v1/platform/tenants`              | token único `X-Bootstrap-Key` | `{name, slug, adminEmail, adminName, adminPassword}` → 201; cria clube e 1.º `ADMIN` |
+| `POST /api/v1/platform/tenants`              | chave `X-Bootstrap-Key`      | `{name, slug, adminEmail, adminName, adminPassword}` → 201; cria clube e 1.º `ADMIN` |
 | `POST /api/v1/users/invitations`             | `ADMIN`, `DIRECAO`            | `{email, name, roles[]}` → 202; enfileira o convite por e-mail                       |
 | `GET /api/v1/users`                          | `ADMIN`, `DIRECAO`            | 200; lista `{userId, email, name, status, roles:[{role, status}]}` do clube          |
 | `POST /api/v1/users/{userId}/disable`        | `ADMIN`, `DIRECAO`            | 204; desativa todos os papéis do membro no clube e revoga as sessões                 |
@@ -911,6 +912,7 @@ Criar o environment **staging** em _Settings > Environments_ (pode ter revisores
 | `STAGING_MAIL_SMTP_AUTH`          | `true`                   | Autenticação SMTP                                                   |
 | `STAGING_MAIL_SMTP_STARTTLS`      | `true`                   | STARTTLS no SMTP (desativar só para um relay local sem TLS)         |
 | `STAGING_TRUST_FORWARDED_HEADERS` | `true`                   | Usar `X-Forwarded-For` no limite de login (só atrás do proxy)       |
+| `STAGING_TRUSTED_PROXY_COUNT`     | `1`                      | Entradas de `X-Forwarded-For` a confiar na direita; tem de coincidir com o número de proxies da cadeia |
 
 ### Servidor de staging
 
@@ -919,8 +921,12 @@ Criar o environment **staging** em _Settings > Environments_ (pode ter revisores
 - Reverse proxy (Caddy, nginx, Traefik, ...) com TLS wildcard a encaminhar
   `*.<STAGING_BASE_DOMAIN>` para `127.0.0.1:<STAGING_APP_PORT>`.
 - O proxy tem de **preservar o `Host`** e escrever `X-Forwarded-Host` (o subdomínio do clube),
-  `X-Forwarded-Proto` e `X-Forwarded-For`; o perfil `staging` usa `server.forward-headers-strategy=framework`.
-  Nunca aceitar estes cabeçalhos vindos diretamente do cliente.
+  `X-Forwarded-Proto` e `X-Forwarded-For` **anexando o IP real do cliente em cada salto**; o perfil
+  `staging` usa `server.forward-headers-strategy=framework`. Nunca aceitar estes cabeçalhos vindos
+  diretamente do cliente. O número de proxies da cadeia tem de coincidir com
+  `STAGING_TRUSTED_PROXY_COUNT` (`APP_LOGIN_RATE_LIMIT_TRUSTED_PROXY_COUNT`), o número de entradas de
+  `X-Forwarded-For` que o limitador confia no lado direito; mais um proxy na cadeia sem atualizar este
+  valor faz o limite contar um IP intermédio em vez do cliente real.
 - Expor só 22, 80 e 443; a aplicação e o PostgreSQL não publicam portas públicas (a app fica em `127.0.0.1`).
 
 No primeiro deploy, `docker-compose.staging.yml` cria o volume `pgdata` e os papéis

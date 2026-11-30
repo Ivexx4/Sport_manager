@@ -14,6 +14,7 @@ export function Athletes() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<"create" | "import" | null>(null);
   const [selected, setSelected] = useState<Athlete | null>(null);
+  const [editing, setEditing] = useState<Athlete | null>(null);
 
   async function load() {
     setLoading(true);
@@ -103,6 +104,16 @@ export function Athletes() {
                     </span>
                   </td>
                   <td>
+                    <button
+                      type="button"
+                      className="button button-light"
+                      onClick={event => {
+                        event.stopPropagation();
+                        setEditing(athlete);
+                      }}
+                    >
+                      Editar
+                    </button>
                     <ChevronRight size={17} className="row-arrow" />
                   </td>
                 </tr>
@@ -139,6 +150,17 @@ export function Athletes() {
             setSelected(null);
             load();
             toast.success("Atleta removido com sucesso.");
+          }}
+        />
+      )}
+      {editing && (
+        <AthleteEditModal
+          athlete={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            load();
+            toast.success("Atleta atualizado com sucesso.");
           }}
         />
       )}
@@ -283,6 +305,69 @@ function ImportModal({ onClose, onImported }: { onClose: () => void; onImported:
           <input type="file" accept=".csv,text/csv" onChange={event => setFile(event.target.files?.[0] ?? null)} />
         </div>
         <ModalActions saving={saving} disabled={!file} onClose={onClose} submitLabel="Importar" />
+      </form>
+    </Modal>
+  );
+}
+
+function AthleteEditModal({ athlete, onClose, onSaved }: { athlete: Athlete; onClose: () => void; onSaved: () => void }) {
+  const { saving, submit } = useSubmit();
+  const [data, setData] = useState({
+    fullName: athlete.fullName,
+    birthDate: athlete.birthDate || "",
+    gender: athlete.gender || "F",
+    email: athlete.email || "",
+    phone: athlete.phone || "",
+    licenseNumber: athlete.licenseNumber || ""
+  });
+  const update = (key: string, value: string) => setData(previous => ({ ...previous, [key]: value }));
+
+  function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    void submit(() => api.updateAthlete(athlete.id, { ...data, status: athlete.status }), {
+      onSuccess: onSaved,
+      errorMessage: "Não foi possível atualizar o atleta."
+    });
+  }
+
+  return (
+    <Modal title={`Editar atleta: ${athlete.fullName}`} onClose={onClose}>
+      <form className="stack" onSubmit={onSubmit}>
+        <div className="form-grid">
+          <label>
+            Nome completo
+            <input required value={data.fullName} onChange={event => update("fullName", event.target.value)} />
+          </label>
+          <label>
+            Data de nascimento
+            <input
+              required
+              type="date"
+              value={data.birthDate}
+              onChange={event => update("birthDate", event.target.value)}
+            />
+          </label>
+          <label>
+            Género
+            <select value={data.gender} onChange={event => update("gender", event.target.value)}>
+              <option value="F">Feminino</option>
+              <option value="M">Masculino</option>
+            </select>
+          </label>
+          <label>
+            Nº de licença
+            <input value={data.licenseNumber} onChange={event => update("licenseNumber", event.target.value)} />
+          </label>
+          <label>
+            Email
+            <input type="email" value={data.email} onChange={event => update("email", event.target.value)} />
+          </label>
+          <label>
+            Telefone
+            <input value={data.phone} onChange={event => update("phone", event.target.value)} />
+          </label>
+        </div>
+        <ModalActions saving={saving} onClose={onClose} submitLabel="Guardar alterações" />
       </form>
     </Modal>
   );

@@ -11,7 +11,7 @@ class ClientIpResolverExtraTest {
 
     @Test
     void semCabecalhoEncaminhadoUsaOLigacao() {
-        ClientIpResolver resolver = resolver(true);
+        ClientIpResolver resolver = resolver(true, 1);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("10.0.0.1");
 
@@ -20,7 +20,7 @@ class ClientIpResolverExtraTest {
 
     @Test
     void enderecoNuloDevolveValorNeutro() {
-        ClientIpResolver resolver = resolver(false);
+        ClientIpResolver resolver = resolver(false, 1);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr(null);
 
@@ -28,8 +28,9 @@ class ClientIpResolverExtraTest {
     }
 
     @Test
-    void primeiroValorNaoVazioDoCabecalhoEUsado() {
-        ClientIpResolver resolver = resolver(true);
+    void primeiroValorNaoVazioDoCabecalhoEUsadoComUmProxy() {
+        // XFF com uma entrada real do proxy de confiança ("203.0.113.7"); N=1 → índice 0.
+        ClientIpResolver resolver = resolver(true, 1);
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.setRemoteAddr("10.0.0.1");
         request.addHeader("X-Forwarded-For", ", 203.0.113.7");
@@ -37,9 +38,9 @@ class ClientIpResolverExtraTest {
         assertThat(resolver.resolve(request)).isEqualTo("203.0.113.7");
     }
 
-    private static ClientIpResolver resolver(boolean trustForwardedHeaders) {
+    private static ClientIpResolver resolver(boolean trustForwardedHeaders, int trustedProxyCount) {
         return new ClientIpResolver(new LoginRateLimitProperties(
                 true, 5, Duration.ofMinutes(5), Duration.ofMinutes(15),
-                trustForwardedHeaders, 100, Duration.ofMinutes(10)));
+                trustForwardedHeaders, 100, Duration.ofMinutes(10), trustedProxyCount));
     }
 }

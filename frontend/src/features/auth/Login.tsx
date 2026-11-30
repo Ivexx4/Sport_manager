@@ -20,11 +20,6 @@ export function Login({ onLogin, message }: { onLogin: () => void; message?: str
 
   useEffect(() => {
     if (mode === "create") {
-      api
-        .generateBootstrapKey()
-        .then(result => setBootstrapKey(result.bootstrapKey))
-        .catch(() => setError("O backend não conseguiu gerar o token de criação do clube."));
-    } else {
       setBootstrapKey("");
     }
   }, [mode]);
@@ -71,7 +66,7 @@ export function Login({ onLogin, message }: { onLogin: () => void; message?: str
       } else {
         const form = event.currentTarget as HTMLFormElement;
         const values = new FormData(form);
-        const result = await api.provisionTenant(bootstrapKey, {
+        const result = await api.provisionTenant(String(values.get("bootstrapKey") ?? ""), {
           name: String(values.get("clubName") ?? ""),
           slug: String(values.get("slug") ?? ""),
           adminEmail: email,
@@ -154,7 +149,7 @@ export function Login({ onLogin, message }: { onLogin: () => void; message?: str
           : {
               eyebrow: "NOVO CLUBE",
               title: "Criar um clube",
-              text: "O administrador da plataforma deve fornecer a chave de bootstrap."
+              text: "O administrador da plataforma deve fornecer a chave de provisionamento."
             };
 
   return (
@@ -292,7 +287,19 @@ export function Login({ onLogin, message }: { onLogin: () => void; message?: str
               <form onSubmit={submit} className="stack">
                 {mode === "create" && (
                   <>
-                    <p className="field-help">O backend gerou um token de utilização única para esta criação.</p>
+                    <label>
+                      Chave de provisionamento
+                      <input
+                        name="bootstrapKey"
+                        type="text"
+                        value={bootstrapKey}
+                        onChange={event => setBootstrapKey(event.target.value)}
+                        required
+                        maxLength={100}
+                        placeholder="Chave fornecida pelo administrador da plataforma"
+                        autoComplete="off"
+                      />
+                    </label>
                     <label>
                       Nome do clube
                       <input name="clubName" required maxLength={120} placeholder="Clube de Voleibol" />

@@ -23,7 +23,7 @@ class LoginRateLimiterTest {
     private LoginRateLimiter limiter(boolean enabled, int maxAttempts, Duration window,
                                      Duration blockDuration, int maxEntries) {
         return new LoginRateLimiter(new LoginRateLimitProperties(
-                enabled, maxAttempts, window, blockDuration, false, maxEntries, Duration.ofMinutes(10)), clock);
+                enabled, maxAttempts, window, blockDuration, false, maxEntries, Duration.ofMinutes(10), 1), clock);
     }
 
     @Test

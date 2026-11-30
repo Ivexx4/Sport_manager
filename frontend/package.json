@@ -18,9 +18,9 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.3",
-    "@babel/preset-env": "^8.0.7",
-    "@babel/preset-typescript": "^8.0.7",
+    "@babel/core": "^7.29.0",
+    "@babel/preset-env": "^7.29.0",
+    "@babel/preset-typescript": "^7.28.5",
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -41,7 +41,6 @@
     "ts-jest": "^29.4.15",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.72.2",
-    "vite": "^6.0.7",
-    "vitest": "^5.1.1"
+    "vite": "^6.0.7"
   }
 }

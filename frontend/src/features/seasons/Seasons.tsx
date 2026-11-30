@@ -48,7 +48,10 @@ export function Seasons({ canManage }: { canManage: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!selectedSeasonId && seasons[0]) setSelectedSeasonId(seasons[0].id);
+    if (!selectedSeasonId) {
+      const active = seasons.find(s => s.isActive);
+      setSelectedSeasonId(active?.id ?? seasons[0]?.id ?? "");
+    }
   }, [seasons, selectedSeasonId]);
 
   useEffect(() => {
