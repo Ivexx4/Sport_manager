@@ -31,12 +31,14 @@ module.exports = {
     '!src/main.tsx',
     '!src/vite-env.d.ts',
   ],
+  // Limiar mínimo de cobertura global (medido em 2026-12; arredondar para baixo à medida que os testes crescem).
+  // O build de produção não executa com cobertura, por isso o CI não falha em caso de descida.
   coverageThreshold: {
     global: {
-      branches: 0,
-      functions: 0,
-      lines: 0,
-      statements: 0,
+      branches: 37,
+      functions: 28,
+      lines: 37,
+      statements: 37,
     },
   },
   coverageReporters: ['text', 'lcov', 'html'],
