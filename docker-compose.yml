@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: postgres          # superuser: só para o arranque; a aplicação nunca o usa
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432" # só no host local, nunca em interfaces de rede
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Cria os papéis volei_migrator e volei_app na primeira inicialização
@@ -15,13 +15,15 @@ services:
   mailpit:
     image: axllent/mailpit
     ports:
-      - "1025:1025" # SMTP
-      - "8025:8025" # Interface web (http://localhost:8025)
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # Interface web (http://localhost:8025)
 
   app:
     build: .
     ports:
-      - "8080:8080"
+      # 127.0.0.1: só o host pode aceder diretamente; externamente a API entra pelo nginx (:80),
+      # que bloqueia /api/v1/platform/**. Provisionamento de clubes exige a chave APP_PLATFORM_BOOTSTRAP_KEY.
+      - "127.0.0.1:8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: dev
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-volei}

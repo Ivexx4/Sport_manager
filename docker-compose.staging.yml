@@ -2,7 +2,8 @@
 #
 # A imagem da aplicação é publicada no GHCR pelo workflow .github/workflows/ci.yml.
 # A aplicação só escuta em 127.0.0.1: o acesso público passa por um reverse proxy no servidor,
-# que tem de encaminhar *.<APP_BASE_DOMAIN> para este porto e preservar o cabeçalho Host.
+# que tem de encaminhar *.<APP_BASE_DOMAIN> para este porto e preservar o cabeçalho Host,
+# e de bloquear /api/v1/platform/** (return 404) como em docker/nginx.conf.
 #
 # Variáveis obrigatórias no .env (gerado pelo workflow, nunca commitado):
 #   APP_IMAGE, DB_SUPERUSER_PASSWORD, DB_APP_PASSWORD, DB_MIGRATOR_PASSWORD,
