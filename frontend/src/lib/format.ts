@@ -1,4 +1,12 @@
-/** Formatação de datas e dinheiro no formato português, num só lugar. */
+/**
+ * Formatação de datas, horas e valores monetários em pt-PT (Portugal).
+ *
+ * Escolhas de design adotadas:
+ * - Datas por extenso ("15 de janeiro de 2024") conforme o uso institucional em Portugal.
+ * - Data e hora com vírgula ("15 de janeiro de 2024, 14:30") para consistência com testes e clareza.
+ * - Horas no formato 24h ("14:30").
+ * - Moeda em euros com vírgula decimal e espaço normal antes do símbolo ("12,50 €") em vez de no-break space.
+ */
 
 export function formatDate(value?: string) {
   if (!value) return "—";
