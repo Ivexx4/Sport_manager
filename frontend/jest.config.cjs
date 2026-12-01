@@ -13,8 +13,16 @@ module.exports = {
         '@babel/preset-typescript',
         ['@babel/preset-react', { runtime: 'automatic' }],
       ],
+      plugins: [
+        // Rewrites `import.meta.env` (Vite-only) to a Jest-defined global;
+        // see jest.import-meta-env.cjs. Does not affect the Vite build.
+        require.resolve('./jest.import-meta-env.cjs'),
+      ],
     }],
   },
+  transformIgnorePatterns: [
+    'node_modules/(?!(@babel|identity-obj-proxy|@babel/runtime|@testing-library|.*\\.mjs$))',
+  ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
   testMatch: ['**/__tests__/**/*.[jt]s?(x)', '**/?(*.)+(spec|test).[tj]s?(x)'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
