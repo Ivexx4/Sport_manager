@@ -38,7 +38,7 @@ module.exports = {
       branches: 37,
       functions: 28,
       lines: 36,
-      statements: 36,
+      statements: 37,
     },
   },
   coverageReporters: ['text', 'lcov', 'html'],
