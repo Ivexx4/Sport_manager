@@ -81,8 +81,11 @@ jobs:
       - name: Verificação de tipos (testes)
         run: npm run typecheck:test
 
-      - name: Testes (Jest)
-        run: npm test
+      - name: Testes (Jest, com cobertura)
+        run: npm test -- --coverage
+
+      - name: Lint (ESLint)
+        run: npm run lint
 
       - name: Build de produção
         run: npm run build
