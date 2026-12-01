@@ -194,6 +194,106 @@ class TenantIsolationTest {
         }
     }
 
+    @Test
+    void funcaoGetUserMembershipsListaClubesATravésDosTenantsSemContexto() throws SQLException {
+        UUID utilizador = UUID.randomUUID();
+        try (Connection c = connectAs("volei_migrator")) {
+            insertUser(c, utilizador, "membro-dos-dois@test.local", "Membro dos dois");
+            insertMembership(c, CLUBE_A, utilizador, "ATLETA");
+            insertMembership(c, CLUBE_B, utilizador, "TREINADOR");
+        }
+
+        try (Connection c = connectAs("volei_app");
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT tenant_id, role FROM get_user_memberships(?)")) {
+            ps.setObject(1, utilizador);
+            try (ResultSet rs = ps.executeQuery()) {
+                java.util.List<String> pares = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    pares.add(rs.getObject(1, UUID.class) + "/" + rs.getString(2));
+                }
+                assertThat(pares).containsExactlyInAnyOrder(
+                        CLUBE_A + "/ATLETA", CLUBE_B + "/TREINADOR");
+            }
+        }
+    }
+
+    @Test
+    void funcaoGetUserMembershipsSoDevolveMembershipsAtivas() throws SQLException {
+        UUID utilizador = UUID.randomUUID();
+        UUID utilizadorEstranho = UUID.randomUUID();
+        try (Connection c = connectAs("volei_migrator")) {
+            insertUser(c, utilizador, "membro-inativo@test.local", "Membro inativo");
+            insertMembership(c, CLUBE_A, utilizador, "ATLETA");
+            executeUpdate(c, "UPDATE membership SET status = 'DISABLED' "
+                    + "WHERE tenant_id = ? AND user_id = ?", CLUBE_A, utilizador);
+        }
+
+        try (Connection c = connectAs("volei_app");
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT count(*) FROM get_user_memberships(?)")) {
+            ps.setObject(1, utilizador);
+            try (ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).as("memberships devolvidas").isZero();
+            }
+        }
+
+        // Um utilizador sem nenhuma membership não aparece.
+        try (Connection c = connectAs("volei_app");
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT count(*) FROM get_user_memberships(?)")) {
+            ps.setObject(1, utilizadorEstranho);
+            try (ResultSet rs = ps.executeQuery()) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isZero();
+            }
+        }
+    }
+
+    @Test
+    void funcaoGetUserMembershipsSoEExecutavelPeloPapelDaAplicacao() throws SQLException {
+        // A exceção é fechada: SECURITY DEFINER, dono com BYPASSRLS, EXECUTE só para volei_app.
+        try (Connection c = connectAs("volei_migrator")) {
+            int dono = queryInt(c, """
+                    SELECT p.proowner FROM pg_proc p
+                    JOIN pg_namespace n ON n.oid = p.pronamespace
+                    WHERE n.nspname = 'public' AND p.proname = 'get_user_memberships'""");
+            assertThat(queryBool(c, "SELECT p.prosecdef FROM pg_proc p "
+                    + "JOIN pg_namespace n ON n.oid = p.pronamespace "
+                    + "WHERE n.nspname = 'public' AND p.proname = 'get_user_memberships'"))
+                    .as("função SECURITY DEFINER").isTrue();
+            assertThat(queryBool(c, "SELECT rolbypassrls FROM pg_roles WHERE oid = " + dono))
+                    .as("dono da função (sem BYPASSRLS, contornaria RLS em runtime)").isTrue();
+
+            assertThat(queryBool(c, "SELECT has_function_privilege(current_user, "
+                    + "'get_user_memberships(uuid)', 'EXECUTE')"))
+                    .as("EXECUTE concedido ao papel atual (volei_migrator, não revogado do dono)").isTrue();
+            assertThat(queryBool(c, "SELECT NOT EXISTS (SELECT 1 FROM pg_proc p "
+                    + "JOIN pg_namespace n ON n.oid = p.pronamespace "
+                    + "WHERE n.nspname = 'public' AND p.proname = 'get_user_memberships' "
+                    + "AND p.proacl IS NOT NULL "
+                    + "AND EXISTS (SELECT 1 FROM unnest(p.proacl) acl "
+                    + " WHERE acl::text LIKE '%=X/%' AND acl::text LIKE '%public%'))"))
+                    .as("EXECUTE revogado do PUBLIC (proacl sem '=X/public')").isTrue();
+        }
+    }
+
+    private static boolean queryBool(Connection c, String sql) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() && rs.getBoolean(1);
+        }
+    }
+
+    private static int queryInt(Connection c, String sql) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        }
+    }
+
+    
     // --- auxiliares ---
 
     private static Connection connectAs(String user) throws SQLException {

@@ -539,7 +539,13 @@ Regras transversais:
   e os educandos. O papel do token tem de corresponder a uma membership ativa no clube.
 - Um recurso fora do âmbito devolve `404` (não revela a existência); um recurso visível mas sem permissão de
   escrita devolve `403`.
-- O RLS por `tenant_id` continua a ser a barreira final: nenhuma query vê dados de outro clube.
+- O RLS por `tenant_id` continua a ser a barreira final: nenhuma query vê dados de outro clube. A única exceção
+  é a função `get_user_memberships`, que lista as memberships `ACTIVE` de um utilizador em todos os clubes
+  (necessária no login, antes de haver um tenant ativo no contexto). Corre `SECURITY DEFINER` com o papel
+  `volei_migrator` (`BYPASSRLS`), devolve apenas registos `ACTIVE` e o `EXECUTE` está revogado do `PUBLIC`
+  (concedido só ao `volei_app`). Não é um atalho genérico: está fixada pelo teste
+  `funcaoGetUserMembershipsSoEExecutavelPeloPapelDaAplicacao` do `TenantIsolationTest` (segurança, dono e
+  privilégios) e por `funcaoGetUserMembershipsListaClubesATravésDosTenantsSemContexto` (o alcance previsto).
 - Encarregados e contas ligadas têm de ter membership ativo no clube; a conta de atleta é única por clube.
 - Todas as operações de escrita ficam em `audit_log` (`ATHLETE_*`, `TEAM_*` e `SEASON_PROMOTION_*`).
 - As autorizações de subida de escalão (`/api/v1/seasons/{id}/promotions`) são exclusivas de `ADMIN`/`DIRECAO`
@@ -742,8 +748,11 @@ Os testes de integração precisam de Docker. Corre-se um PostgreSQL real com Te
 
 - `TenantIsolationTest`: usa o papel `volei_app` por JDBC e prova que um tenant não lê, não insere,
   não altera e não apaga dados de outro; que o valor do tenant não sobrevive à transação; que o papel
-  não tem `BYPASSRLS` nem é dono das tabelas; que toda a tabela com `tenant_id` tem RLS forçada; e que
-  `app_user` (sem `tenant_id`) tem RLS forçada e só é visível/alterável no contexto do tenant com relação.
+  não tem `BYPASSRLS` nem é dono das tabelas; que toda a tabela com `tenant_id` tem RLS forçada; que
+  `app_user` (sem `tenant_id`) tem RLS forçada e só é visível/alterável no contexto do tenant com
+  relação; e que a exceção da função `get_user_memberships` está fechada: `SECURITY DEFINER`, dono
+  `volei_migrator` (`BYPASSRLS`), `EXECUTE` só para `volei_app` (revogado do `PUBLIC`) e devolve apenas
+  memberships `ACTIVE` ao listar os clubes de um utilizador sem contexto de tenant.
 - `TenantTransactionManagerTest`: prova que o gestor de transações do Spring passa o tenant à base de dados
   e que não há fuga entre pedidos com um pool de uma só ligação.
 - `AuthFlowTest`: fluxo completo por MockMvc, com o filtro de tenant e a cadeia de segurança reais.
