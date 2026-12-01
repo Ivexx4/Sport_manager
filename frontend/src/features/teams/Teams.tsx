@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Activity, ChevronRight, Plus, Users } from "lucide-react";
 import { api, type AgeGroup, type Season, type Team, type TeamStaff } from "../../api";
 import { Empty, Modal, ModalActions, PageHeader, useToast } from "../../components";
@@ -13,7 +13,7 @@ export function Teams({ canManage }: { canManage: boolean }) {
   const [modal, setModal] = useState(false);
   const [selected, setSelected] = useState<Team | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       const [clubTeams, clubSeasons, ageGroups] = await Promise.all([api.teams(), api.seasons(), api.ageGroups()]);
       setTeams(clubTeams);
@@ -22,11 +22,11 @@ export function Teams({ canManage }: { canManage: boolean }) {
     } catch {
       toast.error("Não foi possível carregar as equipas.");
     }
-  }
+  }, [toast]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   return (
     <section>
@@ -104,14 +104,19 @@ function TeamDetails({ team, season, onClose }: { team: Team; season?: Season; o
   const [roster, setRoster] = useState<{ athleteId: string; fullName: string; status: string }[]>([]);
   const [staff, setStaff] = useState<TeamStaff[]>([]);
 
+  const fetchDetails = useCallback(async () => {
+    try {
+      const [athleteList, coaches] = await Promise.all([api.teamAthletes(team.id), api.teamStaff(team.id)]);
+      setRoster(athleteList);
+      setStaff(coaches);
+    } catch {
+      toast.error("Não foi possível carregar o plantel e os treinadores.");
+    }
+  }, [team.id, toast]);
+
   useEffect(() => {
-    Promise.all([api.teamAthletes(team.id), api.teamStaff(team.id)])
-      .then(([athleteList, coaches]) => {
-        setRoster(athleteList);
-        setStaff(coaches);
-      })
-      .catch(() => toast.error("Não foi possível carregar o plantel e os treinadores."));
-  }, [team.id]);
+    fetchDetails();
+  }, [fetchDetails]);
 
   return (
     <Modal title={team.name} onClose={onClose}>

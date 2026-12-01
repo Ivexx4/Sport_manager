@@ -23,5 +23,12 @@ export default tseslint.config(
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn"
     }
+  },
+  // Configuração de ferramenta (Jest) e mocks: correm em Node, não no browser.
+  {
+    files: ["**/*.cjs", "**/__mocks__/*.js"],
+    languageOptions: {
+      globals: { ...globals.node }
+    }
   }
 );

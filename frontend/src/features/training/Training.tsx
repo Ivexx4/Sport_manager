@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CalendarDays, Plus, UserCheck } from "lucide-react";
 import { api, type AttendanceView, type Team, type TrainingSession } from "../../api";
 import { Empty, Loading, Modal, ModalActions, PageHeader, useToast } from "../../components";
@@ -23,7 +23,7 @@ export function Training({ canManage }: { canManage: boolean }) {
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [saving, setSaving] = useState<Record<string, boolean>>({});
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       const [items, clubTeams] = await Promise.all([api.trainingSessions(), api.teams()]);
       setSessions(items);
@@ -31,13 +31,13 @@ export function Training({ canManage }: { canManage: boolean }) {
     } catch {
       toast.error("Não foi possível carregar o calendário de treinos.");
     }
-  }
+  }, [toast]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
-  async function loadAttendance(session: TrainingSession) {
+  const loadAttendance = useCallback(async (session: TrainingSession) => {
     setSelectedSession(session);
     setAttendance([]);
     setAttendanceLoading(true);
@@ -49,7 +49,7 @@ export function Training({ canManage }: { canManage: boolean }) {
     } finally {
       setAttendanceLoading(false);
     }
-  }
+  }, [toast]);
 
   async function setAttendanceStatus(athleteId: string, status: string) {
     if (!selectedSession) return;

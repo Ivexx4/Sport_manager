@@ -1,20 +1,20 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { Shell } from "./Shell";
-import { api, authStore } from "../api";
+import { api, authStore, type Role } from "../api";
 import { jest } from '@jest/globals';
 
 const mockTenant = { tenantId: "t-1", slug: "club", name: "Clube Teste", roles: [] as const };
 
-function mockAuthStore(roles: string[] = [], tenant: typeof mockTenant | null = mockTenant) {
+function mockAuthStore(roles: Role[] = [], tenant: typeof mockTenant | null = mockTenant) {
   if (tenant) {
-    authStore.selectTenant({ ...tenant, roles: roles as any });
+    authStore.selectTenant({ ...tenant, roles });
   } else {
     authStore.clearTenant();
     authStore.clear();
   }
 }
 
-function renderShell(roles: string[] = [], tenant = mockTenant) {
+function renderShell(roles: Role[] = [], tenant = mockTenant) {
   mockAuthStore(roles, tenant);
   return render(<Shell onLogout={jest.fn()} />);
 }

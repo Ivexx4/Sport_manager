@@ -15,7 +15,7 @@ describe("format", () => {
     });
 
     it("returns em dash for null", () => {
-      expect(formatDate(null as any)).toBe("—");
+      expect(formatDate(null as unknown as string)).toBe("—");
     });
 
     it("returns em dash for empty string", () => {

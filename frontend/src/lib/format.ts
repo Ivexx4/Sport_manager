@@ -44,5 +44,5 @@ export function formatMoney(cents: number) {
   // Replace with regular space for consistency
   return new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" })
     .format(cents / 100)
-    .replace(/ /g, " ");
+    .replace(/\u00A0/g, " ");
 }

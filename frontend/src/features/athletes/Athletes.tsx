@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, FileText, Plus, Search, Users } from "lucide-react";
 import { api, type Athlete } from "../../api";
 import { Empty, Loading, Modal, ModalActions, PageHeader, useToast } from "../../components";
@@ -16,7 +16,7 @@ export function Athletes() {
   const [selected, setSelected] = useState<Athlete | null>(null);
   const [editing, setEditing] = useState<Athlete | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const page = await api.athletes({ q: query || undefined, size: 100 });
@@ -27,12 +27,12 @@ export function Athletes() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [query, toast]);
 
   useEffect(() => {
     const timer = setTimeout(load, 250);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [load]);
 
   return (
     <section>

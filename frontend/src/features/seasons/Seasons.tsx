@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BookOpen, ChevronRight, Plus, ShieldCheck, Users } from "lucide-react";
 import { api, type AgeGroup, type Athlete, type Promotion, type Season } from "../../api";
 import { Empty, Modal, ModalActions, PageHeader, useToast } from "../../components";
@@ -15,7 +15,7 @@ export function Seasons({ canManage }: { canManage: boolean }) {
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [athletes, setAthletes] = useState<Athlete[]>([]);
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       const [seasonList, ageGroups] = await Promise.all([api.seasons(), api.ageGroups()]);
       setSeasons(seasonList);
@@ -23,10 +23,10 @@ export function Seasons({ canManage }: { canManage: boolean }) {
     } catch {
       toast.error("Não foi possível carregar as épocas.");
     }
-  }
+  }, [toast]);
 
   // As autorizações de escalão só existem para quem as pode gerir; os atletas alimentam o formulário.
-  async function loadPromotions() {
+  const loadPromotions = useCallback(async () => {
     if (!canManage || !selectedSeasonId) {
       setPromotions([]);
       return;
@@ -41,11 +41,11 @@ export function Seasons({ canManage }: { canManage: boolean }) {
     } catch {
       toast.error("Não foi possível carregar as autorizações de escalão.");
     }
-  }
+  }, [canManage, selectedSeasonId, toast]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   useEffect(() => {
     if (!selectedSeasonId) {
@@ -56,7 +56,7 @@ export function Seasons({ canManage }: { canManage: boolean }) {
 
   useEffect(() => {
     loadPromotions();
-  }, [canManage, selectedSeasonId]);
+  }, [loadPromotions]);
 
   async function togglePromotion(promotion: Promotion) {
     const status = promotion.status === "ACTIVE" ? "REVOKED" : "ACTIVE";

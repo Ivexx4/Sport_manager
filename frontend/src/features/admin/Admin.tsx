@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus, ShieldCheck, Users, X } from "lucide-react";
 import { api, type Member, type Role } from "../../api";
 import { Empty, Loading, Modal, ModalActions, PageHeader, useToast } from "../../components";
@@ -22,7 +22,7 @@ export function Admin() {
   const [loading, setLoading] = useState(true);
   const [showInvite, setShowInvite] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       setMembers(await api.members());
@@ -31,11 +31,11 @@ export function Admin() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [toast]);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
 
   async function disable(member: Member) {
     if (!window.confirm(`Desativar a conta de ${member.name}? O utilizador deixa de conseguir entrar.`)) return;

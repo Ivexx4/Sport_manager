@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Calendar, Plus, Swords } from "lucide-react";
 import { api, type CallUpView, type Match, type Team } from "../../api";
 import { Empty, Loading, Modal, ModalActions, PageHeader, useToast } from "../../components";
@@ -16,7 +16,7 @@ export function Matches({ canManage }: { canManage: boolean }) {
   const [callUpsLoading, setCallUpsLoading] = useState(false);
   const [callUpSaving, setCallUpSaving] = useState<Record<string, boolean>>({});
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       const [items, clubTeams] = await Promise.all([api.matches(), api.teams()]);
       setMatches(items);
@@ -24,11 +24,11 @@ export function Matches({ canManage }: { canManage: boolean }) {
     } catch {
       toast.error("Não foi possível carregar os jogos.");
     }
-  }
+  }, [toast]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   async function loadCallUps(match: Match) {
     setSelectedMatch(match);

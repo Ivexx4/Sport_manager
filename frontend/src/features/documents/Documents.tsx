@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FileText, Plus } from "lucide-react";
 import { api, type Athlete, type Document } from "../../api";
 import { Empty, Modal, ModalActions, PageHeader, useToast } from "../../components";
@@ -13,7 +13,7 @@ export function Documents() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const athletePage = await api.athletes({ status: "ACTIVE", size: 100 });
@@ -33,11 +33,11 @@ export function Documents() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [toast]);
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   return (
     <section>

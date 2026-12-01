@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Activity, BookOpen, CreditCard, Plus, ShieldCheck } from "lucide-react";
 import { api, type Athlete, type Charge, type FeePlan, type LedgerEntry } from "../../api";
 import { Empty, Modal, ModalActions, PageHeader, Stat, useToast } from "../../components";
@@ -15,7 +15,7 @@ export function Billing({ canManage }: { canManage: boolean }) {
   const [modal, setModal] = useState<"plan" | "charge" | "generate" | "ledger" | null>(null);
   const [paymentCharge, setPaymentCharge] = useState<Charge | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       const currentCharges = await api.charges();
       if (canManage) {
@@ -36,11 +36,11 @@ export function Billing({ canManage }: { canManage: boolean }) {
     } catch {
       toast.error("Não foi possível carregar o financeiro.");
     }
-  }
+  }, [canManage, toast]);
 
   useEffect(() => {
     load();
-  }, [canManage]);
+  }, [load]);
 
   const pending = charges.filter(charge => charge.status === "PENDING" || charge.status === "OVERDUE");
   const received = charges

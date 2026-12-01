@@ -30,11 +30,11 @@ function setupTestEnvironment() {
   window.fetch = jest.fn();
 
   // Set API base
-  (import.meta.env as any).VITE_API_URL = "http://localhost:8080";
+  import.meta.env.VITE_API_URL = "http://localhost:8080";
 }
 
 function teardownTestEnvironment() {
-  (import.meta.env as any).VITE_API_URL = ORIGINAL_API_URL;
+  import.meta.env.VITE_API_URL = ORIGINAL_API_URL;
   window.fetch = ORIGINAL_WINDOW_FETCH;
   global.localStorage = ORIGINAL_LOCAL_STORAGE;
 }
@@ -354,7 +354,7 @@ describe("api", () => {
         json: async () => ({ items: [], page: 0, size: 100, total: 0 })
       });
 
-      await api.athletes({ q: "João", size: undefined as any });
+      await api.athletes({ q: "João", size: undefined });
       const url = (window.fetch as jest.Mock).mock.calls[0][0] as string;
       expect(url).toContain("q=Jo%C3%A3o");
       expect(url).not.toContain("size=");
