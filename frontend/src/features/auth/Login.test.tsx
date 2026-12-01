@@ -152,6 +152,45 @@ describe("Login", () => {
       await waitFor(() => expect(onLogin).toHaveBeenCalledTimes(1));
     });
 
+    it("aceita um código de recuperação válido e entra", async () => {
+      jest.spyOn(api, "login").mockResolvedValue({
+        mfaRequired: true,
+        mfaEnrollmentRequired: false,
+        challengeToken: "c-1",
+        expiresIn: 300
+      });
+      render(<Login onLogin={onLogin} />);
+      entrarCom();
+
+      await waitFor(() => expect(screen.getByText("Confirma que és tu")).toBeInTheDocument());
+      fireEvent.change(screen.getByPlaceholderText("123456"), { target: { value: "rec-code-123" } });
+      fireEvent.click(screen.getByRole("button", { name: /confirmar e entrar/i }));
+
+      await waitFor(() => expect(onLogin).toHaveBeenCalledTimes(1));
+      expect(api.mfaVerify).toHaveBeenCalledWith("c-1", "rec-code-123");
+    });
+
+    it("mostra erro quando o código de recuperação é inválido", async () => {
+      jest.spyOn(api, "login").mockResolvedValue({
+        mfaRequired: true,
+        mfaEnrollmentRequired: false,
+        challengeToken: "c-1",
+        expiresIn: 300
+      });
+      jest.spyOn(api, "mfaVerify").mockRejectedValue(new Error("Código de recuperação inválido ou já utilizado."));
+      render(<Login onLogin={onLogin} />);
+      entrarCom();
+
+      await waitFor(() => expect(screen.getByText("Confirma que és tu")).toBeInTheDocument());
+      fireEvent.change(screen.getByPlaceholderText("123456"), { target: { value: "bad-rec-code" } });
+      fireEvent.click(screen.getByRole("button", { name: /confirmar e entrar/i }));
+
+      await waitFor(() =>
+        expect(screen.getByText("Código de recuperação inválido ou já utilizado.")).toBeInTheDocument()
+      );
+      expect(onLogin).not.toHaveBeenCalled();
+    });
+
     it("permite voltar ao login a partir do segundo passo", async () => {
       jest.spyOn(api, "login").mockResolvedValue({
         mfaRequired: true,
