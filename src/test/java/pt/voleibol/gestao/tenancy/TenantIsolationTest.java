@@ -269,13 +269,37 @@ class TenantIsolationTest {
             assertThat(queryBool(c, "SELECT has_function_privilege(current_user, "
                     + "'get_user_memberships(uuid)', 'EXECUTE')"))
                     .as("EXECUTE concedido ao papel atual (volei_migrator, não revogado do dono)").isTrue();
-            assertThat(queryBool(c, "SELECT NOT EXISTS (SELECT 1 FROM pg_proc p "
-                    + "JOIN pg_namespace n ON n.oid = p.pronamespace "
-                    + "WHERE n.nspname = 'public' AND p.proname = 'get_user_memberships' "
-                    + "AND p.proacl IS NOT NULL "
-                    + "AND EXISTS (SELECT 1 FROM unnest(p.proacl) acl "
-                    + " WHERE acl::text LIKE '%=X/%' AND acl::text LIKE '%public%'))"))
-                    .as("EXECUTE revogado do PUBLIC (proacl sem '=X/public')").isTrue();
+            // 'public' é o papel anónimo: qualquer ligação sem um dos papéis de cima não deve executar a função.
+            // (Ler a proacl é enganador: depois do REVOKE o ACL só guarda as entradas do dono, "=X/...",
+            // sem qualquer referência a PUBLIC, por isso o revogamento não se vê nos metadados.)
+            assertThat(queryBool(c, "SELECT has_function_privilege('public', "
+                    + "'get_user_memberships(uuid)', 'EXECUTE')"))
+                    .as("EXECUTE revogado do PUBLIC").isFalse();
+        }
+
+        // Um papel novo, sem grant explícito, também não executa a função.
+        // O papel é cluster-global; a limpeza inicial torna o teste re-executável se uma
+        // execução anterior deixou o papel.
+        try (Connection admin = BASE.superuser()) {
+            admin.createStatement().execute("DROP ROLE IF EXISTS papel_sem_grant");
+            admin.createStatement().execute("CREATE ROLE papel_sem_grant NOLogin");
+            admin.setAutoCommit(false);
+            try {
+                executeUpdate(admin, "SET ROLE papel_sem_grant");
+                assertThatThrownBy(() -> executeUpdate(admin, "SELECT * FROM get_user_memberships(null)"))
+                        .isInstanceOf(SQLException.class)
+                        .satisfies(e -> assertThat(((SQLException) e).getSQLState())
+                                .as("sem EXECUTE a função não é invocável").isEqualTo("42501"));
+            } finally {
+                // O comando em falha aborta a transação no servidor; só o ROLLBACK a devolve
+                // a um estado utilizável. O SET ROLE é de âmbito de transação (o rollback já
+                // o desfaz, mas o RESET ROLE explicita a intenção) e o DROP final precisa de
+                // correr em autocommit para realmente persistir.
+                admin.rollback();
+                admin.setAutoCommit(true);
+                admin.createStatement().execute("RESET ROLE");
+            }
+            admin.createStatement().execute("DROP ROLE papel_sem_grant");
         }
     }
 
