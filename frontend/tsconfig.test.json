@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "types": ["jest", "@testing-library/jest-dom", "node"]
+  },
+  "exclude": [],
+  "include": ["src", "src/vite-env.d.ts", "src/jest-env.d.ts"]
+}

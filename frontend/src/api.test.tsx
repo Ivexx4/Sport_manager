@@ -1,4 +1,4 @@
-import { api, authStore, type LoginResult, isMfaChallenge } from "./api";
+import { api, authStore, type LoginResult, type SelectedTenant, isMfaChallenge } from "./api";
 
 const ORIGINAL_API_URL = import.meta.env.VITE_API_URL;
 const ORIGINAL_WINDOW_FETCH = window.fetch;
@@ -64,7 +64,7 @@ describe("api", () => {
     });
 
     it("manages selected tenant", () => {
-      const tenant = { tenantId: "t-1", slug: "club", name: "Club", roles: ["ADMIN"] as const };
+      const tenant: SelectedTenant = { tenantId: "t-1", slug: "club", name: "Club", roles: ["ADMIN"] };
       authStore.selectTenant(tenant);
       expect(authStore.selectedTenant).toEqual(tenant);
     });

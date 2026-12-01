@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { Shell } from "./Shell";
 import { api, authStore } from "../api";
 import { jest } from '@jest/globals';

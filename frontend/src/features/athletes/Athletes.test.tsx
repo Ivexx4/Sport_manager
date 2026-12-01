@@ -1,10 +1,10 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { Athletes } from "./Athletes";
-import { api } from "../../api";
+import { api, type Athlete } from "../../api";
 import { ToastProvider } from "../../components";
 import { jest } from '@jest/globals';
 
-const mockAthletes = [
+const mockAthletes: Athlete[] = [
   { id: "a-1", fullName: "João Silva", birthDate: "2000-05-15", gender: "M", email: "joao@test.com", phone: "912345678", licenseNumber: "L12345", status: "ACTIVE", userId: "u-1", createdAt: "2024-01-01", updatedAt: "2024-01-01" },
   { id: "a-2", fullName: "Maria Santos", birthDate: "2001-08-22", gender: "F", email: "maria@test.com", phone: "923456789", licenseNumber: "L12346", status: "ACTIVE", userId: "u-2", createdAt: "2024-01-02", updatedAt: "2024-01-02" },
   { id: "a-3", fullName: "Pedro Costa", birthDate: "1999-11-30", gender: "M", email: "", phone: "", licenseNumber: "", status: "INACTIVE", createdAt: "2024-01-03", updatedAt: "2024-01-03" },
