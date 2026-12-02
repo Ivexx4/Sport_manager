@@ -14,8 +14,12 @@
     <groupId>pt.voleibol</groupId>
     <artifactId>gestao</artifactId>
     <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
     <name>gestao-clubes-voleibol</name>
     <description>Plataforma SaaS multitenant para gestão de clubes de voleibol</description>
+    <modules>
+        <module>untitled</module>
+    </modules>
 
     <properties>
         <java.version>25</java.version>

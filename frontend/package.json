@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest --config jest.config.cjs",
-    "typecheck:test": "tsc -p tsconfig.test.json --noEmit"
+    "typecheck:test": "tsc -p tsconfig.test.json --noEmit",
+    "verify": "npm run typecheck:test && npm run lint && npm test -- --coverage && npm run build"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

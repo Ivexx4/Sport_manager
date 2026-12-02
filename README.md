@@ -163,7 +163,11 @@ docker compose up -d
 # Backend: relatório de cobertura em target/site/jacoco
 ./mvnw test
 
-# Frontend: verificação TypeScript e build de produção
+# Frontend: verificação completa antes de cada push
+cd frontend
+npm run verify
+
+# Frontend: apenas verificação TypeScript e build de produção
 cd frontend
 npm run build
 ```

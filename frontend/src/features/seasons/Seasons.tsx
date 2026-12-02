@@ -269,9 +269,10 @@ function SeasonModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =>
           </label>
         </div>
         <label>
-          Data de referência da idade
+          Data de referência
           <input
             required
+            aria-label="Data de referência"
             type="date"
             value={data.cutoffDate}
             onChange={event => setData({ ...data, cutoffDate: event.target.value })}
